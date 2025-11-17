@@ -3,67 +3,161 @@ pragma solidity ^0.8.0;
 
 /**
  * @title DocumentVerification
- * @dev Simple smart contract for recording document verification on blockchain
+ * @dev Enhanced smart contract for recording student verifications and document transfers on blockchain
+ * Supports two types of verifications:
+ * 1. Student Verification - When university approves a new student registration
+ * 2. Transfer Approval - When university approves a transfer document
  * Deploy this on Sepolia testnet using Remix IDE (remix.ethereum.org)
  */
 contract DocumentVerification {
     
+    // Verification types
+    enum VerificationType {
+        STUDENT_VERIFICATION,    // Type 0: Student registration approval
+        TRANSFER_APPROVAL        // Type 1: Transfer document approval
+    }
+    
     struct Verification {
         bool exists;
+        VerificationType verificationType;
         bool isApproved;
         string studentInfo;
+        string universityInfo;
         uint256 timestamp;
         address verifier;
     }
     
-    // Mapping from document ID to verification details
-    mapping(uint256 => Verification) public verifications;
+    // Mapping from verification ID to verification details
+    mapping(string => Verification) public verifications;
     
-    // Event emitted when a verification is recorded
-    event VerificationRecorded(
-        uint256 indexed docId,
+    // Counter for total verifications
+    uint256 public totalVerifications;
+    
+    // Event emitted when a student verification is recorded
+    event StudentVerified(
+        string indexed verificationId,
         bool isApproved,
+        string studentInfo,
+        string universityInfo,
+        address indexed verifier,
+        uint256 timestamp
+    );
+    
+    // Event emitted when a transfer is recorded
+    event TransferApproved(
+        string indexed verificationId,
+        bool isApproved,
+        string studentInfo,
+        string transferInfo,
         address indexed verifier,
         uint256 timestamp
     );
     
     /**
-     * @dev Record a document verification
-     * @param docId The unique document ID
-     * @param isApproved Whether the document was approved or rejected
-     * @param studentInfo Student information (name and ID)
+     * @dev Record a student verification (when university approves student registration)
+     * @param verificationId Unique ID (e.g., student UUID)
+     * @param isApproved Whether the student was approved or rejected
+     * @param studentInfo Student information (name, email, etc.)
+     * @param universityInfo University information (name, ID)
      */
-    function recordVerification(
-        uint256 docId,
+    function recordStudentVerification(
+        string memory verificationId,
         bool isApproved,
-        string memory studentInfo
+        string memory studentInfo,
+        string memory universityInfo
     ) public {
-        require(!verifications[docId].exists, "Document already verified on blockchain");
+        require(!verifications[verificationId].exists, "Student already verified on blockchain");
         
-        verifications[docId] = Verification({
+        verifications[verificationId] = Verification({
             exists: true,
+            verificationType: VerificationType.STUDENT_VERIFICATION,
             isApproved: isApproved,
             studentInfo: studentInfo,
+            universityInfo: universityInfo,
             timestamp: block.timestamp,
             verifier: msg.sender
         });
         
-        emit VerificationRecorded(docId, isApproved, msg.sender, block.timestamp);
+        totalVerifications++;
+        
+        emit StudentVerified(
+            verificationId,
+            isApproved,
+            studentInfo,
+            universityInfo,
+            msg.sender,
+            block.timestamp
+        );
     }
     
     /**
-     * @dev Get verification details for a document
-     * @param docId The document ID to query
+     * @dev Record a transfer approval (when university approves transfer document)
+     * @param verificationId Unique ID (e.g., document UUID)
+     * @param isApproved Whether the transfer was approved or rejected
+     * @param studentInfo Student information
+     * @param transferInfo Transfer details (from X to Y university)
      */
-    function getVerification(uint256 docId) public view returns (
-        bool exists,
+    function recordTransferApproval(
+        string memory verificationId,
         bool isApproved,
         string memory studentInfo,
+        string memory transferInfo
+    ) public {
+        require(!verifications[verificationId].exists, "Transfer already verified on blockchain");
+        
+        verifications[verificationId] = Verification({
+            exists: true,
+            verificationType: VerificationType.TRANSFER_APPROVAL,
+            isApproved: isApproved,
+            studentInfo: studentInfo,
+            universityInfo: transferInfo,
+            timestamp: block.timestamp,
+            verifier: msg.sender
+        });
+        
+        totalVerifications++;
+        
+        emit TransferApproved(
+            verificationId,
+            isApproved,
+            studentInfo,
+            transferInfo,
+            msg.sender,
+            block.timestamp
+        );
+    }
+    
+    /**
+     * @dev Get verification details
+     * @param verificationId The verification ID to query
+     */
+    function getVerification(string memory verificationId) public view returns (
+        bool exists,
+        uint8 verificationType,
+        bool isApproved,
+        string memory studentInfo,
+        string memory universityInfo,
         uint256 timestamp,
         address verifier
     ) {
-        Verification memory v = verifications[docId];
-        return (v.exists, v.isApproved, v.studentInfo, v.timestamp, v.verifier);
+        Verification memory v = verifications[verificationId];
+        return (
+            v.exists,
+            uint8(v.verificationType),
+            v.isApproved,
+            v.studentInfo,
+            v.universityInfo,
+            v.timestamp,
+            v.verifier
+        );
+    }
+    
+    /**
+     * @dev Check if a verification exists
+     * @param verificationId The verification ID to check
+     */
+    function verificationExists(string memory verificationId) public view returns (bool) {
+        return verifications[verificationId].exists;
     }
 }
 

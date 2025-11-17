@@ -1,3 +1,219 @@
 @import "tailwindcss";
 
+/* Zepto-inspired design system */
+:root {
+  /* Colors from Zepto */
+  --color-text-primary: #201515;
+  --color-text-secondary: #413735;
+  --color-text-tertiary: #574e4c;
+  --color-text-muted: #6f6765;
+  --color-bg-primary: #fffdf9;
+  --color-bg-secondary: #fbfaf8;
+  --color-bg-hover: #f5f3eb;
+  --color-bg-accent: #f9f7f3;
+  --color-border: #ece9df;
+  --color-border-dark: #d7d3c9;
+  --color-accent-purple: #503ebd;
+  --color-accent-purple-light: #695be8;
+  --color-accent-purple-bg: #f7f6fd;
+  --color-accent-orange: #ff4f00;
+  --color-accent-orange-hover: #cc3f00;
 
+  /* Spacing */
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 12px;
+  --spacing-lg: 16px;
+  --spacing-xl: 24px;
+  --spacing-2xl: 32px;
+  --spacing-3xl: 48px;
+
+  /* Border radius */
+  --radius-sm: 3px;
+  --radius-md: 4px;
+  --radius-lg: 8px;
+  --radius-xl: 18px;
+  --radius-2xl: 22px;
+
+  /* Transitions */
+  --transition-fast: 0.15s ease-out;
+  --transition-base: 0.25s ease-out;
+  --transition-slow: 0.4s ease-out;
+}
+
+/* Base styles */
+* {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  font-family: system-ui, -apple-system, "Inter", "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  color: var(--color-text-secondary);
+  background-color: var(--color-bg-secondary);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes hero-underline {
+  0% {
+    stroke-dashoffset: 120;
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  45% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  60% {
+    stroke-dashoffset: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 120;
+    opacity: 0;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.6s var(--transition-base);
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right 0.5s var(--transition-base);
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left 0.5s var(--transition-base);
+}
+
+/* Smooth scrolling */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Custom scrollbar - Zepto style */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--color-bg-accent);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border-dark);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-muted);
+}
+
+/* Focus styles - Zepto style */
+*.focus-visible {
+  outline: 2px solid var(--color-accent-purple-light);
+  outline-offset: 2px;
+}
+
+.hero-heading {
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-size: 3rem;
+}
+
+@media (min-width: 640px) {
+  .hero-heading {
+    font-size: 4.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-heading {
+    font-size: 6rem;
+  }
+}
+
+.hero-subheading {
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  font-size: 2.25rem;
+}
+
+@media (min-width: 640px) {
+  .hero-subheading {
+    font-size: 3rem;
+  }
+}
+
+.hero-highlight {
+  position: relative;
+  display: inline-block;
+  padding-bottom: 0.25em;
+}
+
+.hero-highlight__label {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+}
+
+.hero-highlight__curve {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 140%;
+  height: 0.35em;
+  transform: translateX(-4%);
+  pointer-events: none;
+}
+
+.hero-highlight__curve path {
+  fill: none;
+  stroke: rgba(150, 0, 150, 0.7);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 120;
+  stroke-dashoffset: 120;
+  animation: hero-underline 5s cubic-bezier(0.39, 0.575, 0.565, 1) infinite;
+}

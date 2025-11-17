@@ -2,40 +2,13 @@
 "use client";
 
 import { createContext, useContext, useState, useEffect } from "react";
-
-// Initial mock users (as requested, no database)
-const INITIAL_USERS = [
-  {
-    username: "admin",
-    password: "password",
-    role: "admin",
-    email: "admin@mit.edu",
-    fullName: "MIT Admin",
-    university: "univ-001",
-  },
-  {
-    username: "student",
-    password: "password",
-    role: "student",
-    email: "student@example.com",
-    fullName: "John Doe",
-    studentId: "STU123456",
-  },
-  {
-    username: "student2",
-    password: "pass123",
-    role: "student",
-    email: "student2@example.com",
-    fullName: "Jane Smith",
-    studentId: "STU789012",
-  },
-];
+import { studentLogin, universityLogin, registerStudent } from "@/lib/supabase";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
-    // Initialize user from localStorage
+    // Initialize user from localStorage on mount
     if (typeof window !== "undefined") {
       try {
         const storedUser = localStorage.getItem("verification-user");
@@ -49,60 +22,93 @@ export function AuthProvider({ children }) {
     }
     return null;
   });
+  const [loading, setLoading] = useState(false);
 
-  const [users, setUsers] = useState(() => {
-    // Initialize users from localStorage or use defaults
-    if (typeof window !== "undefined") {
-      try {
-        const storedUsers = localStorage.getItem("verification-users");
-        if (storedUsers) {
-          return JSON.parse(storedUsers);
-        }
-      } catch (error) {
-        console.error("Failed to parse users from localStorage", error);
+  // Student registration with college selection and ID card
+  const registerStudentAccount = async (
+    fullName,
+    username,
+    email,
+    password,
+    collegeId,
+    idCardFile
+  ) => {
+    try {
+      const result = await registerStudent({
+        fullName,
+        username,
+        email,
+        password,
+        collegeId,
+        idCardFile,
+      });
+
+      if (result.success) {
+        return {
+          success: true,
+          message:
+            "Registration successful! Please wait for university approval.",
+        };
+      } else {
+        return { success: false, message: result.error };
       }
+    } catch (error) {
+      console.error("Registration error:", error);
+      return {
+        success: false,
+        message: error.message || "Registration failed",
+      };
     }
-    return INITIAL_USERS;
-  });
-
-  const register = (userData) => {
-    // Check if username already exists
-    const existingUser = users.find((u) => u.username === userData.username);
-    if (existingUser) {
-      return { success: false, message: "Username already exists" };
-    }
-
-    // Check if email already exists
-    const existingEmail = users.find((u) => u.email === userData.email);
-    if (existingEmail) {
-      return { success: false, message: "Email already registered" };
-    }
-
-    // Add new user
-    const newUsers = [...users, userData];
-    setUsers(newUsers);
-
-    // Save to localStorage
-    localStorage.setItem("verification-users", JSON.stringify(newUsers));
-
-    return { success: true, message: "Registration successful" };
   };
 
-  const login = (username, password) => {
-    const foundUser = users.find(
-      (u) => u.username === username && u.password === password
-    );
+  // Student login
+  const loginStudent = async (username, password) => {
+    try {
+      const result = await studentLogin(username, password);
 
-    if (foundUser) {
-      // Create a user object without the password to store
-      const { password: _, ...userToStore } = foundUser;
+      if (result.success) {
+        const userData = {
+          ...result.student,
+          role: "student",
+          type: "student",
+        };
 
-      // Save to localStorage and state
-      localStorage.setItem("verification-user", JSON.stringify(userToStore));
-      setUser(userToStore);
-      return true;
+        // Save to localStorage and state
+        localStorage.setItem("verification-user", JSON.stringify(userData));
+        setUser(userData);
+        return { success: true, user: userData };
+      } else {
+        return { success: false, message: result.error };
+      }
+    } catch (error) {
+      console.error("Student login error:", error);
+      return { success: false, message: error.message || "Login failed" };
     }
-    return false;
+  };
+
+  // University login
+  const loginUniversity = async (universityId, password) => {
+    try {
+      const result = await universityLogin(universityId, password);
+
+      if (result.success) {
+        const userData = {
+          ...result.university,
+          role: "university",
+          type: "university",
+        };
+
+        // Save to localStorage and state
+        localStorage.setItem("verification-user", JSON.stringify(userData));
+        setUser(userData);
+        return { success: true, user: userData };
+      } else {
+        return { success: false, message: result.error };
+      }
+    } catch (error) {
+      console.error("University login error:", error);
+      return { success: false, message: error.message || "Login failed" };
+    }
   };
 
   const logout = () => {
@@ -111,12 +117,23 @@ export function AuthProvider({ children }) {
     setUser(null);
   };
 
-  const value = { user, login, logout, register };
+  const value = {
+    user,
+    loading,
+    registerStudentAccount,
+    loginStudent,
+    loginUniversity,
+    logout,
+  };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 // Custom hook to easily access auth state
 export const useAuth = () => {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
 };
